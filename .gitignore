@@ -1,0 +1,10 @@
+/target
+dist/
+.DS_Store
+mise.local.toml
+
+# IDEs
+.vscode/
+.idea/
+*.iml
+.zed/
