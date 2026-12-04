@@ -41,7 +41,8 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
-      - uses: docker/build-push-action@v7
+      - id: build
+        uses: docker/build-push-action@v7
         with:
           context: .
           build-args: RUST_VERSION=${{ steps.rust.outputs.version }}
@@ -50,5 +51,18 @@ jobs:
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
           annotations: ${{ steps.meta.outputs.annotations }}
+          # Unsigned in-index provenance shows up on GHCR as unknown/unknown
+          # platforms. Signed provenance is attested separately below.
+          provenance: false
           cache-from: type=gha
           cache-to: type=gha,mode=max
+
+      # Signed SLSA provenance for the multi-platform index, stored in
+      # GitHub's attestation store. Verify with:
+      #   gh attestation verify oci://ghcr.io/<owner>/<repo>:<tag> -R <owner>/<repo> \
+      #     --signer-workflow <owner>/<repo>/.github/workflows/container.yml
+      - uses: actions/attest@v4
+        if: inputs.publish
+        with:
+          subject-name: ghcr.io/${{ github.repository }}
+          subject-digest: ${{ steps.build.outputs.digest }}
