@@ -19,6 +19,11 @@ jobs:
         run: |
           version=$(python3 scripts/rust-version.py)
           echo "version=$version" >> "$GITHUB_OUTPUT"
+      - name: Read license
+        id: license
+        run: |
+          license=$(python3 -c 'import tomllib; print(tomllib.load(open("Cargo.toml", "rb"))["package"]["license"])')
+          echo "license=$license" >> "$GITHUB_OUTPUT"
       - uses: docker/setup-buildx-action@v4
 
       - id: meta
@@ -33,6 +38,10 @@ jobs:
             type=edge,branch=main
             type=semver,pattern={{version}}
             type=sha,enable=${{ github.ref_type != 'tag' }}
+          # GitHub detects only a single license for the repository, so use
+          # the license expression declared in Cargo.toml instead.
+          labels: org.opencontainers.image.licenses=${{ steps.license.outputs.license }}
+          annotations: org.opencontainers.image.licenses=${{ steps.license.outputs.license }}
 
       - uses: docker/login-action@v4
         if: inputs.publish
