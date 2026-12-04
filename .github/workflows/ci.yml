@@ -3,6 +3,7 @@ name: CI
 on:
   push:
     branches: [main]
+    tags: ["v*"]
   pull_request:
     branches: [main]
 
@@ -42,3 +43,18 @@ jobs:
       - run: rustup toolchain install --profile minimal --no-self-update
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
       - run: cargo test --locked --all-features --all-targets
+
+  image:
+    if: github.event_name == 'pull_request'
+    uses: ./.github/workflows/container.yml
+
+  publish:
+    name: Publish image
+    needs: [fmt, clippy, test]
+    if: github.event_name == 'push'
+    permissions:
+      contents: read
+      packages: write
+    uses: ./.github/workflows/container.yml
+    with:
+      publish: true
